@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Accueil BDD - Spring Security Demo</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts (Inter) -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background: radial-gradient(circle at top, #1e1b4b 0%, #0f172a 100%);
+        }
+    </style>
+</head>
+<body class="min-h-screen text-slate-100 flex flex-col justify-between">
+
+    <!-- Navbar -->
+    <nav class="border-b border-slate-800 bg-slate-900/60 backdrop-blur-md sticky top-0 z-50">
+        <div class="max-w-7xl mx-auto px-6 py-4 flex justify-between items-center">
+            <div class="flex items-center space-x-3">
+                <span class="text-2xl font-bold bg-gradient-to-r from-emerald-400 to-cyan-400 bg-clip-text text-transparent">Spring Security</span>
+                <span class="bg-indigo-500/10 text-indigo-400 text-xs px-2 py-1 rounded-full font-medium border border-indigo-500/20">DB & JPA Demo</span>
+            </div>
+            
+            <div class="flex items-center space-x-4">
+                <!-- Non authentifié -->
+                <div sec:authorize="isAnonymous()" class="flex items-center space-x-3">
+                    <a href="/login" class="px-4 py-2 text-sm font-medium text-slate-300 hover:text-white transition-colors">Se connecter</a>
+                    <a href="/register" class="bg-indigo-500/10 hover:bg-indigo-500/20 text-indigo-400 border border-indigo-500/20 px-4 py-2 rounded-lg text-sm font-medium transition-all">S'inscrire</a>
+                </div>
+                <!-- Authentifié -->
+                <div sec:authorize="isAuthenticated()" class="flex items-center space-x-4">
+                    <span class="text-sm text-slate-400">Connecté en tant que : <strong class="text-slate-200" sec:authentication="name">User</strong></span>
+                    <form th:action="@{/logout}" method="post" class="inline">
+                        <button type="submit" class="bg-red-500/10 hover:bg-red-500/20 text-red-400 border border-red-500/20 px-4 py-2 rounded-lg text-sm font-medium transition-all">Déconnexion</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main Content -->
+    <main class="max-w-5xl mx-auto px-6 py-12 flex-grow flex flex-col justify-center">
+        <!-- Message de déconnexion réussie -->
+        <div th:if="${param.logout}" class="mb-8 p-4 bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 rounded-xl text-center backdrop-blur-sm">
+            Vous avez été déconnecté avec succès.
+        </div>
+
+        <div class="text-center space-y-6">
+            <h1 class="text-4xl md:text-5xl font-extrabold tracking-tight">
+                Authentification Dynamique avec <span class="bg-gradient-to-r from-indigo-400 via-purple-400 to-pink-500 bg-clip-text text-transparent">PostgreSQL & Spring Data JPA</span>
+            </h1>
+            <p class="text-slate-400 text-base md:text-lg max-w-3xl mx-auto font-light leading-relaxed">
+                Les comptes de connexion sont stockés de manière sécurisée en base de données et chargés par JPA. Le SuperAdmin peut administrer les autres comptes.
+            </p>
+        </div>
+
+        <!-- Section des cartes (Routes) -->
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-8 mt-12">
+            <!-- Carte Utilisateur -->
+            <div class="group relative rounded-2xl border border-slate-800 bg-slate-900/50 p-8 hover:border-cyan-500/30 transition-all hover:shadow-[0_0_30px_-5px_rgba(6,182,212,0.15)] flex flex-col justify-between">
+                <div>
+                    <div class="h-12 w-12 rounded-xl bg-cyan-500/10 border border-cyan-500/20 flex items-center justify-center text-cyan-400 text-xl font-bold mb-6 group-hover:scale-110 transition-transform">
+                        U
+                    </div>
+                    <h3 class="text-xl font-semibold text-slate-200 mb-2">Espace Utilisateur</h3>
+                    <p class="text-slate-400 text-sm mb-6 leading-relaxed">
+                        Accessible aux rôles <code class="text-cyan-300 bg-cyan-950/40 px-2 py-0.5 rounded border border-cyan-500/20">ROLE_USER</code>, <code class="text-emerald-300 bg-emerald-950/40 px-2 py-0.5 rounded border border-emerald-500/20">ROLE_ADMIN</code>.
+                    </p>
+                </div>
+                <a href="/user/dashboard" class="w-full inline-flex justify-center items-center px-4 py-3 bg-gradient-to-r from-cyan-600 to-cyan-500 hover:from-cyan-500 hover:to-cyan-400 text-white font-medium rounded-xl text-sm transition-all shadow-lg shadow-cyan-900/30">
+                    Accéder à l'espace User
+                </a>
+            </div>
+
+            <!-- Carte Admin -->
+            <div class="group relative rounded-2xl border border-slate-800 bg-slate-900/50 p-8 hover:border-emerald-500/30 transition-all hover:shadow-[0_0_30px_-5px_rgba(16,185,129,0.15)] flex flex-col justify-between">
+                <div>
+                    <div class="h-12 w-12 rounded-xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center text-emerald-400 text-xl font-bold mb-6 group-hover:scale-110 transition-transform">
+                        A
+                    </div>
+                    <h3 class="text-xl font-semibold text-slate-200 mb-2">Espace Admin</h3>
+                    <p class="text-slate-400 text-sm mb-6 leading-relaxed">
+                        Réservé exclusivement au rôle <code class="text-emerald-300 bg-emerald-950/40 px-2 py-0.5 rounded border border-emerald-500/20">ROLE_ADMIN</code>.
+                    </p>
+                </div>
+                <a href="/admin/dashboard" class="w-full inline-flex justify-center items-center px-4 py-3 bg-gradient-to-r from-emerald-600 to-emerald-500 hover:from-emerald-500 hover:to-emerald-400 text-white font-medium rounded-xl text-sm transition-all shadow-lg shadow-emerald-900/30">
+                    Accéder à l'espace Admin
+                </a>
+            </div>
+
+            <!-- Carte SuperAdmin -->
+            <div class="group relative rounded-2xl border border-slate-800 bg-slate-900/50 p-8 hover:border-purple-500/30 transition-all hover:shadow-[0_0_30px_-5px_rgba(168,85,247,0.15)] flex flex-col justify-between">
+                <div>
+                    <div class="h-12 w-12 rounded-xl bg-purple-500/10 border border-purple-500/20 flex items-center justify-center text-purple-400 text-xl font-bold mb-6 group-hover:scale-110 transition-transform">
+                        S
+                    </div>
+                    <h3 class="text-xl font-semibold text-slate-200 mb-2">Espace SuperAdmin</h3>
+                    <p class="text-slate-400 text-sm mb-6 leading-relaxed">
+                        Réservé exclusivement au rôle <code class="text-purple-300 bg-purple-950/40 px-2 py-0.5 rounded border border-purple-500/20">ROLE_SUPER_ADMIN</code>. Permet de gérer tous les utilisateurs (CRUD).
+                    </p>
+                </div>
+                <a href="/superadmin/dashboard" class="w-full inline-flex justify-center items-center px-4 py-3 bg-gradient-to-r from-purple-600 to-purple-500 hover:from-purple-500 hover:to-purple-400 text-white font-medium rounded-xl text-sm transition-all shadow-lg shadow-purple-900/30">
+                    Accéder à la Gestion
+                </a>
+            </div>
+        </div>
+
+        <!-- Section Spécifique Base de données & Console pgAdmin -->
+        <div class="mt-12 bg-slate-900/40 border border-indigo-950 rounded-2xl p-6 max-w-3xl mx-auto">
+            <h4 class="text-sm font-semibold text-indigo-300 uppercase tracking-wider mb-2 text-center">Exploration de la Base de données</h4>
+            <p class="text-xs text-slate-400 text-center mb-6 leading-relaxed">
+                Puisque nous utilisons PostgreSQL, vous pouvez vous y connecter en direct pour voir comment les utilisateurs et les rôles sont stockés !
+            </p>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6 items-center">
+                <div class="space-y-2 text-xs text-slate-300">
+                    <div>⚙️ **Interface pgAdmin :** <a href="http://localhost:5050" target="_blank" class="text-indigo-400 hover:underline">http://localhost:5050</a></div>
+                    <div>📧 **Email pgAdmin :** <code class="bg-slate-950/50 px-1 py-0.5 rounded">admin@admin.com</code></div>
+                    <div>🔑 **Mot de passe :** <code class="bg-slate-950/50 px-1 py-0.5 rounded">admin</code></div>
+                    <div>🔗 **Hôte BDD (dans pgAdmin) :** <code class="bg-slate-950/50 px-1 py-0.5 rounded">postgres</code></div>
+                </div>
+                <div class="bg-slate-950/60 p-4 rounded-xl border border-slate-800 text-xs">
+                    <div class="text-emerald-400 font-semibold mb-2">Comptes insérés au démarrage :</div>
+                    <ul class="space-y-1 font-mono text-slate-400">
+                        <li>- **user** / password (USER)</li>
+                        <li>- **admin** / admin123 (USER, ADMIN)</li>
+                        <li>- **superadmin** / super123 (USER, ADMIN, SUPER_ADMIN)</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Footer -->
+    <footer class="border-t border-slate-900 bg-slate-950/40 py-6 text-center text-xs text-slate-500">
+        <div class="max-w-7xl mx-auto px-6">
+            Spring Security + JPA + H2 Demo - Construit pour l'apprentissage.
+        </div>
+    </footer>
+
+</body>
+</html>

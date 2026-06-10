@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SuperAdmin Dashboard - Spring Security Demo</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts (Inter) -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background: radial-gradient(circle at top, #1e1b4b 0%, #0f172a 100%);
+        }
+    </style>
+</head>
+<body class="min-h-screen text-slate-100 flex flex-col justify-between">
+
+    <!-- Navbar -->
+    <nav class="border-b border-indigo-950 bg-slate-900/60 backdrop-blur-md sticky top-0 z-50">
+        <div class="max-w-7xl mx-auto px-6 py-4 flex justify-between items-center">
+            <div class="flex items-center space-x-3">
+                <a href="/" class="text-2xl font-bold bg-gradient-to-r from-emerald-400 to-cyan-400 bg-clip-text text-transparent">Spring Security</a>
+                <span class="bg-indigo-500/10 text-indigo-400 text-xs px-2 py-1 rounded-full font-medium border border-indigo-500/20">SuperAdmin Console</span>
+            </div>
+            
+            <div class="flex items-center space-x-4">
+                <span class="text-xs text-slate-400">Connecté en tant que : <strong class="text-indigo-400" th:text="${currentUsername}">SuperAdmin</strong></span>
+                <form th:action="@{/logout}" method="post" class="inline">
+                    <button type="submit" class="bg-red-500/10 hover:bg-red-500/20 text-red-400 border border-red-500/20 px-4 py-2 rounded-lg text-sm font-medium transition-all">Déconnexion</button>
+                </form>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main Content -->
+    <main class="max-w-7xl mx-auto px-6 py-10 flex-grow w-full space-y-8">
+        
+        <!-- Titre & Info -->
+        <div>
+            <h1 class="text-3xl font-extrabold text-slate-100 tracking-tight">Gestion des Utilisateurs</h1>
+            <p class="text-slate-400 text-sm mt-1">Gérez les comptes d'accès, activez/désactivez les profils, et attribuez des rôles de sécurité.</p>
+        </div>
+
+        <!-- Alertes de notification -->
+        <div class="space-y-4">
+            <div th:if="${param.created}" class="p-4 bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 rounded-2xl text-sm">
+                ✅ Nouvel utilisateur créé avec succès !
+            </div>
+            <div th:if="${param.toggled}" class="p-4 bg-cyan-500/10 border border-cyan-500/20 text-cyan-400 rounded-2xl text-sm">
+                🔄 Statut de l'utilisateur mis à jour !
+            </div>
+            <div th:if="${param.rolesUpdated}" class="p-4 bg-indigo-500/10 border border-indigo-500/20 text-indigo-400 rounded-2xl text-sm">
+                🛡️ Rôles de l'utilisateur modifiés avec succès !
+            </div>
+            <div th:if="${param.deleted}" class="p-4 bg-red-500/10 border border-red-500/20 text-red-400 rounded-2xl text-sm">
+                🗑️ Utilisateur supprimé de la base de données.
+            </div>
+            <div th:if="${param.exists}" class="p-4 bg-amber-500/10 border border-amber-500/20 text-amber-400 rounded-2xl text-sm">
+                ⚠️ Erreur : Ce nom d'utilisateur est déjà utilisé.
+            </div>
+            <div th:if="${param.selfError}" class="p-4 bg-rose-500/10 border border-rose-500/20 text-rose-400 rounded-2xl text-sm font-semibold">
+                🚫 Action refusée : Vous ne pouvez pas vous auto-supprimer, vous désactiver ou retirer vos propres privilèges de SuperAdmin !
+            </div>
+        </div>
+
+        <!-- Tableau des utilisateurs sur toute la largeur -->
+        <div class="w-full bg-slate-900/40 border border-slate-800 rounded-3xl p-6 backdrop-blur-md">
+            <div class="flex justify-between items-center mb-6">
+                <h2 class="text-xl font-bold text-slate-200">Comptes enregistrés</h2>
+                <a href="/superadmin/user/create" class="px-5 py-2.5 bg-gradient-to-r from-indigo-500 to-purple-500 hover:from-indigo-400 hover:to-purple-400 text-white font-bold rounded-xl text-xs transition-all shadow-lg shadow-indigo-500/20 hover:scale-[1.01]">
+                    + Créer un utilisateur
+                </a>
+            </div>
+                
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left text-sm text-slate-300">
+                        <thead class="text-xs uppercase tracking-wider text-slate-500 border-b border-slate-800">
+                            <tr>
+                                <th class="pb-3 pl-2">ID</th>
+                                <th class="pb-3">Utilisateur</th>
+                                <th class="pb-3">Rôles Actuels</th>
+                                <th class="pb-3 text-center">Statut</th>
+                                <th class="pb-3 text-right pr-2">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-slate-800/60">
+                            <tr th:each="user : ${users}" class="hover:bg-slate-800/20 transition-colors">
+                                <!-- ID -->
+                                <td class="py-4 pl-2 font-mono text-xs text-slate-500" th:text="${user.id}">1</td>
+                                
+                                <!-- Username -->
+                                <td class="py-4 font-semibold text-slate-200" 
+                                    th:text="${user.username.length() > 15 ? user.username.substring(0, 15) + '...' : user.username}">user</td>
+                                
+                                <!-- Roles & Modification de rôles -->
+                                <td class="py-4">
+                                    <form th:action="@{/superadmin/user/update-roles/{id}(id=${user.id})}" method="post" class="flex items-center space-x-2">
+                                        <div class="flex space-x-1">
+                                            <!-- Checkbox pour USER -->
+                                            <label class="inline-flex items-center bg-slate-950/40 px-2 py-1 rounded-lg border border-slate-800 cursor-pointer text-xs">
+                                                <input type="checkbox" name="roles" value="USER" 
+                                                       th:checked="${user.roles.contains('USER')}"
+                                                       class="rounded border-slate-800 text-indigo-600 focus:ring-0 mr-1.5 h-3.5 w-3.5 bg-slate-900">
+                                                <span>USER</span>
+                                            </label>
+                                            
+                                            <!-- Checkbox pour ADMIN -->
+                                            <label class="inline-flex items-center bg-slate-950/40 px-2 py-1 rounded-lg border border-slate-800 cursor-pointer text-xs">
+                                                <input type="checkbox" name="roles" value="ADMIN" 
+                                                       th:checked="${user.roles.contains('ADMIN')}"
+                                                       class="rounded border-slate-800 text-emerald-600 focus:ring-0 mr-1.5 h-3.5 w-3.5 bg-slate-900">
+                                                <span>ADMIN</span>
+                                            </label>
+                                            
+                                            <!-- Checkbox pour SUPER_ADMIN -->
+                                            <label class="inline-flex items-center bg-slate-950/40 px-2 py-1 rounded-lg border border-slate-800 cursor-pointer text-xs">
+                                                <input type="checkbox" name="roles" value="SUPER_ADMIN" 
+                                                       th:checked="${user.roles.contains('SUPER_ADMIN')}"
+                                                       class="rounded border-slate-800 text-purple-600 focus:ring-0 mr-1.5 h-3.5 w-3.5 bg-slate-900">
+                                                <span>S_ADMIN</span>
+                                            </label>
+                                        </div>
+                                        <button type="submit" title="Enregistrer les rôles" class="text-indigo-400 hover:text-indigo-300 font-bold text-xs px-2 py-1 bg-indigo-500/10 hover:bg-indigo-500/20 border border-indigo-500/20 rounded">
+                                            💾
+                                        </button>
+                                    </form>
+                                </td>
+                                
+                                <!-- Status (Actif/Désactivé) -->
+                                <td class="py-4 text-center">
+                                    <span th:if="${user.enabled}" class="px-2.5 py-1 text-xs font-semibold rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 uppercase tracking-wider">Actif</span>
+                                    <span th:unless="${user.enabled}" class="px-2.5 py-1 text-xs font-semibold rounded-full bg-red-500/10 text-red-400 border border-red-500/20 uppercase tracking-wider">Bloqué</span>
+                                </td>
+                                
+                                <!-- Action Buttons (Toggle, Detail & Delete) -->
+                                <td class="py-4 text-right pr-2 flex items-center justify-end space-x-2">
+                                    <!-- Bouton de consultation (Détails) -->
+                                    <a th:href="@{/superadmin/user/details/{id}(id=${user.id})}" 
+                                       class="text-xs px-3 py-1.5 rounded-lg bg-indigo-500/10 hover:bg-indigo-500/20 text-indigo-400 border border-indigo-500/20 font-medium transition-all inline-block">
+                                        Détails
+                                    </a>
+
+                                    <!-- Bouton d'activation/désactivation -->
+                                    <form th:action="@{/superadmin/user/toggle/{id}(id=${user.id})}" method="post" class="inline">
+                                        <button type="submit" 
+                                                th:class="${user.enabled} ? 'text-xs px-3 py-1.5 rounded-lg bg-yellow-500/10 hover:bg-yellow-500/20 text-yellow-400 border border-yellow-500/20 font-medium transition-all' : 'text-xs px-3 py-1.5 rounded-lg bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-400 border border-emerald-500/20 font-medium transition-all'"
+                                                th:text="${user.enabled} ? 'Désactiver' : 'Activer'">
+                                            Désactiver
+                                        </button>
+                                    </form>
+                                    
+                                    <!-- Bouton de suppression -->
+                                    <form th:action="@{/superadmin/user/delete/{id}(id=${user.id})}" method="post" class="inline"
+                                          onsubmit="return confirm('Êtes-vous sûr de vouloir supprimer définitivement cet utilisateur ?');">
+                                        <button type="submit" class="text-xs px-3 py-1.5 rounded-lg bg-red-500/10 hover:bg-red-500/20 text-red-400 border border-red-500/20 font-medium transition-all">
+                                            Supprimer
+                                        </button>
+                                    </form>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+    </main>
+
+    <!-- Footer -->
+    <footer class="border-t border-slate-900 bg-slate-950/40 py-6 text-center text-xs text-slate-500">
+        <div class="max-w-7xl mx-auto px-6">
+            Spring Security SuperAdmin Interface.
+        </div>
+    </footer>
+
+</body>
+</html>
